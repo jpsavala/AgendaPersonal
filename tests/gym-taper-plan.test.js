@@ -24,11 +24,29 @@ function check(cond, msg) {
   }
 }
 
+// "Hoy" fijo dentro del taper (17-29 nov): getGymResolution resuelve
+// las sesiones de los Bloques 7/8 según la cola + puntero relativa a
+// "hoy" (ver js/scheduleQueue.js), así que sin mockear la fecha esta
+// prueba solo pasaba mientras el reloj real estuviera dentro de esas
+// dos semanas (se rompió sola al pasar diciembre).
+function mockDateInitScript() {
+  return `(() => {
+    const FIXED = new Date("2026-11-17T09:00:00");
+    const RealDate = Date;
+    class MockDate extends RealDate {
+      constructor(...args) { if (args.length === 0) return new RealDate(FIXED.getTime()); return new RealDate(...args); }
+      static now() { return FIXED.getTime(); }
+    }
+    window.Date = MockDate;
+  })();`;
+}
+
 async function newPage(browser, viewport) {
   const context = await browser.newContext({ viewport: viewport || { width: 460, height: 900 } });
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
+  await page.addInitScript(mockDateInitScript());
   return { context, page, errors };
 }
 

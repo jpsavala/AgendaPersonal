@@ -1973,6 +1973,12 @@ h2, h3, h4 {
   justify-content: space-between;
 }
 
+.gym-header-title {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
 .gym-block-selector,
 .gym-week-tabs {
   flex-wrap: wrap;

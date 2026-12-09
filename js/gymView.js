@@ -797,10 +797,28 @@ window.Agenda = window.Agenda || {};
     // pestaña que ya no existe.
     if (currentWeek > meta.weekCount) currentWeek = meta.weekCount;
 
+    const copyBtn = el(
+      "button",
+      {
+        class: "btn-secondary gym-copy-summary-btn",
+        onclick: async () => {
+          const text = state.buildGymSummaryText();
+          try {
+            await navigator.clipboard.writeText(text);
+            copyBtn.textContent = "¡Copiado!";
+            setTimeout(() => { copyBtn.textContent = "Copiar resumen"; }, 1500);
+          } catch (err) {
+            alert("No se pudo copiar el resumen. Copialo a mano desde acá:\n\n" + text);
+          }
+        },
+      },
+      "Copiar resumen"
+    );
+
     const header = el(
       "div",
       { class: "view-header gym-header" },
-      el("h2", null, "Gimnasio"),
+      el("div", { class: "gym-header-title" }, el("h2", null, "Gimnasio"), copyBtn),
       el(
         "div",
         { class: "toggle-group gym-block-selector" },

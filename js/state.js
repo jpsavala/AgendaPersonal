@@ -828,6 +828,74 @@ window.Agenda = window.Agenda || {};
     };
   }
 
+  // Línea de peso de una serie, igual que js/gymView.js:
+  // formatSetWeightLabel (duplicado a propósito: las vistas dependen de
+  // state.js, no al revés).
+  function formatGymSetWeightLabel(set) {
+    if (set.unit === "bodyweight") return "peso corporal";
+    if (set.unit === "none" || set.weight === null || set.weight === undefined) return "sin peso";
+    if (set.unit === "perSide") return `${set.weight} lb/lado`;
+    if (set.unit === "perSideBar") return `${set.weight} lb/lado + barra${set.barWeight ? ` ${set.barWeight} kg` : ""}`;
+    return `${set.weight} lb`;
+  }
+
+  // Resumen de texto de TODO lo registrado en Gimnasio (todos los
+  // bloques, incluidos los ocultos del selector — ver
+  // getVisibleGymBlockNumbers: siguen teniendo su historial real), para
+  // copiar y pegar en cualquier chat de Claude (ver botón "Copiar
+  // resumen" en js/gymView.js) y que pueda revisar pesos/reps/RIR sin
+  // tener acceso directo a la cuenta. Bloques más recientes primero dentro
+  // de cada bloque, semanas más recientes primero (lo último registrado
+  // es casi siempre lo más relevante para esa pregunta).
+  function buildGymSummaryText() {
+    const blockNumbers = getGymBlockNumbers().slice().sort((a, b) => b - a);
+    if (!blockNumbers.length) return "Todavía no hay bloques de gimnasio cargados.";
+    const lines = [`Resumen de Gimnasio — generado el ${toISO(new Date())}`, ""];
+    blockNumbers.forEach((num) => {
+      const meta = getGymBlockMeta(num);
+      const block = data.gymBlocks[num];
+      lines.push(`## ${meta.label} (${meta.startDate} a ${meta.endDate})${meta.hidden ? " [cerrado]" : ""}`);
+      if (meta.rules) lines.push(`Reglas: ${meta.rules.replace(/\n/g, " / ")}`);
+      if (meta.progression) lines.push(`Progresión: ${meta.progression.replace(/\n/g, " / ")}`);
+      const weekNumbers = Object.keys(block.weeks || {})
+        .map(Number)
+        .sort((a, b) => b - a);
+      if (!weekNumbers.length) {
+        lines.push("(sin series registradas todavía)");
+      }
+      weekNumbers.forEach((week) => {
+        lines.push(`### Semana ${week}`);
+        const weekLog = block.weeks[week];
+        Object.keys(weekLog)
+          .map(Number)
+          .sort((a, b) => a - b)
+          .forEach((day) => {
+            const dayLog = weekLog[day];
+            const dayName = meta.dayNames[day - 1] || `Día ${day}`;
+            const routine = getGymRoutineDay(num, day);
+            const exerciseIds = Object.keys(dayLog.exercises || {});
+            if (!exerciseIds.length && !dayLog.dayNote) return;
+            lines.push(`Día ${day} — ${dayName}${dayLog.dayNote ? ` (nota: ${dayLog.dayNote})` : ""}`);
+            exerciseIds.forEach((exerciseId) => {
+              const log = dayLog.exercises[exerciseId];
+              const exercise = routine.find((e) => e.id === exerciseId);
+              const name = exercise ? exercise.name : exerciseId;
+              if (exercise && exercise.mode === "simple") {
+                lines.push(`  - ${name}: ${log.done ? "Hecho" : "pendiente"}${log.note ? ` (${log.note})` : ""}`);
+              } else if (log.sets && log.sets.length) {
+                const setsText = log.sets
+                  .map((s) => `${formatGymSetWeightLabel(s)} x ${s.reps || "?"}${s.rir ? ` @ ${s.rir} RIR` : ""}`)
+                  .join(" | ");
+                lines.push(`  - ${name}: ${setsText}${log.note ? ` (${log.note})` : ""}`);
+              }
+            });
+          });
+      });
+      lines.push("");
+    });
+    return lines.join("\n").trim();
+  }
+
   // El bloque + semana + día que le corresponde HOY, para abrir la
   // pestaña Gimnasio ya posicionada ahí (ver ns.app.openGymSession). Se
   // deriva de getGymResolution de la fecha que se pida (no solo "hoy"):
@@ -3274,6 +3342,7 @@ window.Agenda = window.Agenda || {};
     getGymBlockNumbers,
     getVisibleGymBlockNumbers,
     getGymBlockMeta,
+    buildGymSummaryText,
     getGymSessionLocation,
     getGymUiState,
     setActiveTab,
