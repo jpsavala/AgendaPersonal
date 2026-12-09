@@ -235,10 +235,84 @@ window.Agenda = window.Agenda || {};
     ],
   };
 
+  // ---------- Bloque 9 (9 - 14 dic 2026): "Semana de Regreso" tras el
+  // 10K (59:02) ----------
+  // PDF "Semana_Regreso.pdf": vuelve al mismo orden de ronda que el
+  // Bloque 6 (Torso/Empuje/Glúteo-Femoral/Tracción/Cuádriceps), así que
+  // sí entra completo en la cola + puntero de siempre, sin dividir en
+  // dos bloques como el taper (acá no hay problema de día-posición
+  // compartido entre semanas: es una sola ronda, weekCount 1). El PDF
+  // fecha cada sesión (mié 9 a lun 14, con el sábado 12 como
+  // "reposición" si faltó algún día entre semana) — eso YA es
+  // exactamente el comportamiento de siempre de la cola (sábado solo
+  // cuenta si hay atraso, ver makeIsValidGymDayForBlock en js/state.js),
+  // así que no hace falta fijar fechas a mano: si se entrena a tiempo,
+  // el sábado se salta solo y Tracción/Cuádriceps caen el lunes/martes
+  // siguientes en vez de sábado/lunes — mismo resultado, un día más
+  // tarde si no hizo falta reponer nada.
+  const BLOCK_9_DAY_NAMES = ["Torso", "Empuje", "Glúteo/Femoral", "Tracción", "Cuádriceps"];
+
+  const BLOCK_9_RULES =
+    "Semana de regreso tras el 10K (59:02), 9-14 dic.\n" +
+    "Pesos: ~90% de tu Semana 3 del Bloque 6.\n" +
+    "3 series por ejercicio, RIR 3, nada a fallo.\n" +
+    "Sin remo con barra esta semana: remo con pecho apoyado.\n" +
+    "Si corres después del gym, deja varias horas de separación.";
+
+  const BLOCK_9_PROGRESSION =
+    "El día de Tracción (sábado en el plan original) es de reposición: solo si faltó algún día entre semana; si no, se salta solo y la cola sigue el lunes/martes siguientes.\n" +
+    "Semana siguiente: 4 series y arranca un nuevo bloque de gym (fuera de este PDF, no seedeado todavía).";
+
+  const BLOCK_9_ROUTINE_RAW = {
+    1: [
+      // Día 1 Torso (miércoles 9, arranque)
+      ex("Press de Pecho (Máquina)", "3 x 10, 120 lb"),
+      ex("Jalón al Pecho (Barra larga)", "3 x 10, 115-120 lb"),
+      ex("Press de Hombro (Mancuerna)", "3 x 10-12, 35-37.5 lb/lado"),
+      ex("Remo en Polea (V)", "3 x 12, 110 lb"),
+      ex("Tríceps en Polea (Barra)", "3 x 12-15, 45 lb"),
+      ex("Curl Bíceps Banco Inclinado", "2 x 10-12, 17.5-20 lb/lado"),
+    ],
+    2: [
+      // Día 2 Empuje (jueves 10)
+      ex("Press Inclinado (Mancuerna)", "3 x 12, 45 lb/lado"),
+      ex("Aperturas en Polea", "3 x 15, 27.5 lb/lado"),
+      ex("Elevación Lateral", "3 x 15, 12.5-15 lb/lado"),
+      ex("Fondos", "3 x 12-15, peso corporal"),
+      ex("Tríceps Tras Nuca (Polea)", "3 x 15, 12.5 lb"),
+    ],
+    3: [
+      // Día 3 Glúteo/Femoral (viernes 11)
+      ex("Hip Thrust (Máquina)", "3 x 12, 240 lb"),
+      ex("Peso Muerto Rumano", "3 x 10, 50-55 lb/lado + barra"),
+      ex("Curl Femoral (Máquina)", "3 x 12, 140-145 lb"),
+      exSimple("Pantorrilla Sentado", "3 x 15, moderado"),
+    ],
+    4: [
+      // Día 4 Tracción (sábado 12 de reposición en el plan original, o
+      // el día hábil que le toque según la cola)
+      ex("Remo con Pecho Apoyado", "3 x 12, empieza ligero y anota"),
+      ex("Remo Unilateral (Mancuerna)", "3 x 12, 35-40 lb/lado"),
+      ex("Face Pull", "3 x 15, 47.5 lb"),
+      ex("Curl Martillo", "3 x 12-15, 22.5 lb/lado"),
+      ex("Curl Predicador (Barra Z)", "2 x 10-12, 40 lb (anota el peso)"),
+    ],
+    5: [
+      // Día 5 Cuádriceps (lunes 14 en el plan original, o el día hábil
+      // que le toque según la cola)
+      ex("Prensa Inclinada", "3 x 12, 180 lb"),
+      ex("Sentadilla Libre", "3 x 8-10, 40 lb/lado + barra (anota)"),
+      ex("Sentadilla Búlgara", "3 x 10, 10 lb/lado"),
+      ex("Extensión de Cuádriceps", "3 x 12, 125 lb"),
+      exSimple("Pantorrilla en Prensa", "3 x 15, hecho"),
+    ],
+  };
+
   const BLOCK_5_ROUTINE = withIds(BLOCK_5_ROUTINE_RAW, "b5");
   const BLOCK_6_ROUTINE = withIds(BLOCK_6_ROUTINE_RAW, "b6");
   const BLOCK_7_ROUTINE = withIds(BLOCK_7_ROUTINE_RAW, "b7");
   const BLOCK_8_ROUTINE = withIds(BLOCK_8_ROUTINE_RAW, "b8");
+  const BLOCK_9_ROUTINE = withIds(BLOCK_9_ROUTINE_RAW, "b9");
 
   // Set simple (series con peso/reps/RIR): valores por defecto, se
   // sobreescriben los que correspondan por entrada.
@@ -542,6 +616,16 @@ window.Agenda = window.Agenda || {};
         rules: BLOCK_8_RULES,
         progression: BLOCK_8_PROGRESSION,
         routine: BLOCK_8_ROUTINE,
+        weeks: {},
+        weekCount: 1,
+      },
+      9: {
+        number: 9,
+        label: "Semana de Regreso",
+        dayNames: BLOCK_9_DAY_NAMES,
+        rules: BLOCK_9_RULES,
+        progression: BLOCK_9_PROGRESSION,
+        routine: BLOCK_9_ROUTINE,
         weeks: {},
         weekCount: 1,
       },

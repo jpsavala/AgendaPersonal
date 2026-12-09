@@ -629,6 +629,48 @@ window.Agenda = window.Agenda || {};
     if (data.gymBlocks && data.gymBlocks[5]) data.gymBlocks[5].hidden = true;
   }
 
+  // ---------- Bloque 9: "Semana de Regreso" (PDF subido el 9 dic 2026,
+  // tras el 10K) ----------
+  const GYM_BLOCK_9_START_DATE = "2026-12-09";
+  // Un poco más allá de la última fecha del PDF (lun 14) a propósito:
+  // si el sábado 12 (reposición) no hace falta, la cola sigue sola un
+  // día más tarde de lo que el PDF fecha (Tracción el lunes, Cuádriceps
+  // el martes 15) — ver comentario en js/gymRoutines.js. endDate con
+  // margen evita que ese caso normal quede "fuera de rango" y vuelva
+  // editable a mano antes de completarse la ronda.
+  const GYM_BLOCK_9_END_DATE = "2026-12-16";
+  const GYM_BLOCK_9_SESSIONS = ["Torso", "Empuje", "Glúteo/Femoral", "Tracción", "Cuádriceps"];
+
+  // Migración única aparte (igual criterio que migrateGymTaperPlan):
+  // crea el Bloque 9 desde BLOCK_SEEDS, ya que las migraciones de
+  // siempre (migrateGymRoutinesSeed) ya corrieron para esta cuenta.
+  function migrateGymBlock9SemanaRegreso() {
+    if (data.gymBlock9Seeded) return;
+    data.gymBlock9Seeded = true;
+    if (!data.gymBlocks || !ns.gymRoutines) return;
+    if (data.gymBlocks[9]) return;
+    const seed = ns.gymRoutines.BLOCK_SEEDS[9];
+    if (!seed) return;
+    data.gymBlocks[9] = {
+      number: 9,
+      sessions: GYM_BLOCK_9_SESSIONS,
+      startDate: GYM_BLOCK_9_START_DATE,
+      endDate: GYM_BLOCK_9_END_DATE,
+      pointer: 0,
+      pointerAtSeed: 0,
+      seedAnchor: GYM_BLOCK_9_START_DATE,
+      resolutions: {},
+      unavailable: {},
+      label: seed.label,
+      dayNames: seed.dayNames,
+      rules: seed.rules,
+      progression: seed.progression,
+      routine: JSON.parse(JSON.stringify(seed.routine)),
+      weeks: JSON.parse(JSON.stringify(seed.weeks)),
+      weekCount: seed.weekCount || 4,
+    };
+  }
+
   // Bloque (de data.gymBlocks) al que le corresponde esta fecha, o null
   // si cae antes/después de todos los rangos conocidos (comportamiento
   // manual, igual que "cola agotada" de siempre).
@@ -1507,6 +1549,7 @@ window.Agenda = window.Agenda || {};
     migrateGymTaperPlan();
     migrateGymBlockReorg();
     migrateGymBlock5Hidden();
+    migrateGymBlock9SemanaRegreso();
     migratePrioritiesToWeekTrabajo();
     migrateWeekHabitsToDayHabits();
     migrateWeekendRunDoneToBlocks();
