@@ -671,6 +671,36 @@ window.Agenda = window.Agenda || {};
     };
   }
 
+  // Migración única aparte (igual criterio que las anteriores): "v2"
+  // del PDF de Semana de Regreso agrega trapecio/antebrazo/abdomen al
+  // final de cada día del Bloque 9 ya creado. Fusiona por id en vez de
+  // reemplazar: cualquier ejercicio que ya existiera (y pueda tener
+  // series ya registradas, ver block.weeks) solo actualiza su target/
+  // order desde la semilla nueva, nunca su id; los que no existían se
+  // agregan al final del día que les toque.
+  function migrateGymBlock9V2() {
+    if (data.gymBlock9V2Applied) return;
+    data.gymBlock9V2Applied = true;
+    const block = data.gymBlocks && data.gymBlocks[9];
+    if (!block || !ns.gymRoutines) return;
+    const seed = ns.gymRoutines.BLOCK_SEEDS[9];
+    if (!seed) return;
+    block.rules = seed.rules;
+    block.progression = seed.progression;
+    Object.keys(seed.routine).forEach((day) => {
+      if (!block.routine[day]) block.routine[day] = [];
+      seed.routine[day].forEach((seedEx) => {
+        const existing = block.routine[day].find((e) => e.id === seedEx.id);
+        if (existing) {
+          existing.target = seedEx.target;
+          existing.order = seedEx.order;
+        } else {
+          block.routine[day].push({ ...seedEx });
+        }
+      });
+    });
+  }
+
   // Bloque (de data.gymBlocks) al que le corresponde esta fecha, o null
   // si cae antes/después de todos los rangos conocidos (comportamiento
   // manual, igual que "cola agotada" de siempre).
@@ -1550,6 +1580,7 @@ window.Agenda = window.Agenda || {};
     migrateGymBlockReorg();
     migrateGymBlock5Hidden();
     migrateGymBlock9SemanaRegreso();
+    migrateGymBlock9V2();
     migratePrioritiesToWeekTrabajo();
     migrateWeekHabitsToDayHabits();
     migrateWeekendRunDoneToBlocks();

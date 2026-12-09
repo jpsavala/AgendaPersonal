@@ -252,16 +252,31 @@ window.Agenda = window.Agenda || {};
   // tarde si no hizo falta reponer nada.
   const BLOCK_9_DAY_NAMES = ["Torso", "Empuje", "Glúteo/Femoral", "Tracción", "Cuádriceps"];
 
+  // v2 (PDF "Semana_Regreso.pdf" re-subido, mismo 9 dic): agrega
+  // trapecio/antebrazo/abdomen al FINAL de cada día — ver
+  // migrateGymBlock9V2 en js/state.js, que fusiona esto sobre el Bloque
+  // 9 ya creado por v1 sin tocar nada ya registrado. Los ejercicios que
+  // ya existían en v1 mantienen su posición (y por lo tanto su id, ver
+  // withIds) en este arreglo a propósito, aunque el PDF v2 reordene
+  // Curl Predicador antes que Curl Martillo en Tracción — ese reorden
+  // de PANTALLA se corrige aparte, más abajo, sin tocar ids.
   const BLOCK_9_RULES =
     "Semana de regreso tras el 10K (59:02), 9-14 dic.\n" +
-    "Pesos: ~90% de tu Semana 3 del Bloque 6.\n" +
-    "3 series por ejercicio, RIR 3, nada a fallo.\n" +
+    "Pesos principales: ~90% de tu Semana 3 del Bloque 6, 3 series, RIR 3, nada a fallo.\n" +
+    "Lo nuevo (trapecio, antebrazo, abdomen) va al final de cada día: nunca le quita energía a los levantamientos grandes.\n" +
+    "En los ejercicios nuevos anota peso y reps: no hay números previos, empezás ligero.\n" +
     "Sin remo con barra esta semana: remo con pecho apoyado.\n" +
+    "Encogimientos: sube recto, pausa de 1 s arriba, baja lento, sin rotar los hombros, RIR 3.\n" +
+    "Crunch en polea: redondeá la columna llevando costillas hacia la pelvis, sin tirar con brazos ni caderas.\n" +
+    "Viernes: abdomen al final, después del peso muerto, apoyado en antebrazos (no gastar el agarre de mañana).\n" +
+    "Lunes: piernas no cargan el agarre, buen día para antebrazo; el paseo del granjero entrena agarre y trapecio (opcional).\n" +
     "Si corres después del gym, deja varias horas de separación.";
 
   const BLOCK_9_PROGRESSION =
     "El día de Tracción (sábado en el plan original) es de reposición: solo si faltó algún día entre semana; si no, se salta solo y la cola sigue el lunes/martes siguientes.\n" +
-    "Semana siguiente: 4 series y arranca un nuevo bloque de gym (fuera de este PDF, no seedeado todavía).";
+    "Volumen semanal de lo nuevo: trapecio ~5 series (objetivo 4-8 reps), antebrazo ~9 series (objetivo 6-10 reps), abdomen ~9 series (objetivo 6-12 reps) — sin pasarte de ahí.\n" +
+    "Progresión de lo nuevo: cuando toques el techo de reps en todas las series con RIR 2-3, sube 5 lb (2.5 lb en muñeca).\n" +
+    "Semana siguiente: 4 series en lo principal y arranca un nuevo bloque de gym (fuera de este PDF, no seedeado todavía).";
 
   const BLOCK_9_ROUTINE_RAW = {
     1: [
@@ -272,6 +287,7 @@ window.Agenda = window.Agenda || {};
       ex("Remo en Polea (V)", "3 x 12, 110 lb"),
       ex("Tríceps en Polea (Barra)", "3 x 12-15, 45 lb"),
       ex("Curl Bíceps Banco Inclinado", "2 x 10-12, 17.5-20 lb/lado"),
+      ex("Encogimientos (Mancuerna)", "2 x 12-15, 35-40 lb/lado (anota)"), // v2: trapecio, al final
     ],
     2: [
       // Día 2 Empuje (jueves 10)
@@ -280,6 +296,7 @@ window.Agenda = window.Agenda || {};
       ex("Elevación Lateral", "3 x 15, 12.5-15 lb/lado"),
       ex("Fondos", "3 x 12-15, peso corporal"),
       ex("Tríceps Tras Nuca (Polea)", "3 x 15, 12.5 lb"),
+      ex("Crunch en Polea (de rodillas)", "3 x 12-15, 40-50 lb (anota)"), // v2: abdomen, al final
     ],
     3: [
       // Día 3 Glúteo/Femoral (viernes 11)
@@ -287,15 +304,22 @@ window.Agenda = window.Agenda || {};
       ex("Peso Muerto Rumano", "3 x 10, 50-55 lb/lado + barra"),
       ex("Curl Femoral (Máquina)", "3 x 12, 140-145 lb"),
       exSimple("Pantorrilla Sentado", "3 x 15, moderado"),
+      ex("Elevación de Piernas (silla romana)", "3 x 10-15, peso corporal"), // v2: abdomen, al final
     ],
     4: [
       // Día 4 Tracción (sábado 12 de reposición en el plan original, o
-      // el día hábil que le toque según la cola)
+      // el día hábil que le toque según la cola). Curl Martillo/
+      // Predicador se mantienen en su posición original de v1 (b9d4e4/
+      // e5): el PDF v2 los muestra en el orden inverso y baja Martillo
+      // a 2 series, pero el id no se toca — ver el ajuste de "order"
+      // más abajo.
       ex("Remo con Pecho Apoyado", "3 x 12, empieza ligero y anota"),
       ex("Remo Unilateral (Mancuerna)", "3 x 12, 35-40 lb/lado"),
       ex("Face Pull", "3 x 15, 47.5 lb"),
-      ex("Curl Martillo", "3 x 12-15, 22.5 lb/lado"),
-      ex("Curl Predicador (Barra Z)", "2 x 10-12, 40 lb (anota el peso)"),
+      ex("Curl Martillo", "2 x 12-15, 22.5 lb/lado"), // v2: baja de 3 a 2 series
+      ex("Curl Predicador (Barra Z)", "2 x 10-12, 40 lb (anota)"),
+      ex("Encogimientos (Mancuerna)", "3 x 12-15, 40 lb/lado (anota)"), // v2: trapecio, al final
+      ex("Curl de Muñeca (palma arriba)", "3 x 15-20, 10-15 lb/mano (anota)"), // v2: antebrazo, al final
     ],
     5: [
       // Día 5 Cuádriceps (lunes 14 en el plan original, o el día hábil
@@ -305,6 +329,9 @@ window.Agenda = window.Agenda || {};
       ex("Sentadilla Búlgara", "3 x 10, 10 lb/lado"),
       ex("Extensión de Cuádriceps", "3 x 12, 125 lb"),
       exSimple("Pantorrilla en Prensa", "3 x 15, hecho"),
+      ex("Extensión de Muñeca (palma abajo)", "3 x 15-20, 8-12 lb/mano (anota)"), // v2: antebrazo
+      ex("Plancha", "3 x 30-45 s, peso corporal"), // v2: abdomen
+      ex("Paseo del Granjero (opcional)", "2 x 30 m, mancuernas pesadas (opcional)"), // v2: antebrazo/trapecio
     ],
   };
 
@@ -313,6 +340,12 @@ window.Agenda = window.Agenda || {};
   const BLOCK_7_ROUTINE = withIds(BLOCK_7_ROUTINE_RAW, "b7");
   const BLOCK_8_ROUTINE = withIds(BLOCK_8_ROUTINE_RAW, "b8");
   const BLOCK_9_ROUTINE = withIds(BLOCK_9_ROUTINE_RAW, "b9");
+  // El PDF v2 muestra Curl Predicador antes que Curl Martillo en
+  // Tracción (día 4), pero sus ids (b9d4e4/e5) se mantienen fijos del
+  // v1 (ver comentario arriba) — así que el orden de pantalla se ajusta
+  // acá aparte, sin tocar ningún id.
+  BLOCK_9_ROUTINE[4].find((e) => e.id === "b9d4e5").order = 3; // Curl Predicador, ahora antes
+  BLOCK_9_ROUTINE[4].find((e) => e.id === "b9d4e4").order = 4; // Curl Martillo, ahora después
 
   // Set simple (series con peso/reps/RIR): valores por defecto, se
   // sobreescriben los que correspondan por entrada.

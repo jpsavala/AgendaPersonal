@@ -14,6 +14,13 @@
  * prueba fija ese comportamiento para que un cambio futuro no lo rompa
  * sin darse cuenta.
  *
+ * También cubre el PDF v2 (re-subido el mismo 9 dic, agrega trapecio/
+ * antebrazo/abdomen al final de cada día, ver migrateGymBlock9V2 en
+ * js/state.js): el merge por id debe conservar cualquier serie ya
+ * registrada contra un ejercicio que v1 ya tenía (Curl Martillo en
+ * Tracción, que además cambia de 3 a 2 series y de posición en v2),
+ * sin desengancharla ni mezclarla con otro ejercicio.
+ *
  * Cómo correr (requiere Node y Playwright ya instalados):
  *   node tests/gym-semana-regreso.test.js
  */
@@ -81,8 +88,57 @@ async function testBlockSeeded(browser) {
   check(data.day1.find((e) => e.name.includes("Press de Pecho")).target === "3 x 10, 120 lb", "Prueba 1: Torso con el peso del PDF");
   check(data.day4.find((e) => e.name.includes("Remo con Pecho Apoyado")) !== undefined, 'Prueba 1: Tracción usa "Remo con Pecho Apoyado" (sin remo con barra esta semana)');
 
+  // v2: trapecio/antebrazo/abdomen agregados al final de cada día, y
+  // Curl Predicador ahora se muestra antes que Curl Martillo en
+  // Tracción (con Martillo bajado a 2 series).
+  check(data.day1[data.day1.length - 1].name === "Encogimientos (Mancuerna)", "Prueba 1 (v2): Encogimientos va al final de Torso");
+  const day4Names = data.day4.map((e) => e.name);
+  check(JSON.stringify(day4Names) === JSON.stringify([
+    "Remo con Pecho Apoyado", "Remo Unilateral (Mancuerna)", "Face Pull",
+    "Curl Predicador (Barra Z)", "Curl Martillo", "Encogimientos (Mancuerna)", "Curl de Muñeca (palma arriba)",
+  ]), `Prueba 1 (v2): orden de Tracción con Predicador antes que Martillo (fue ${JSON.stringify(day4Names)})`);
+  check(data.day4.find((e) => e.name === "Curl Martillo").target === "2 x 12-15, 22.5 lb/lado", "Prueba 1 (v2): Curl Martillo baja a 2 series");
+
   console.log("Prueba 1 — errores de página:", JSON.stringify(errors));
   check(errors.length === 0, "Prueba 1: sin errores de JS");
+  await context.close();
+}
+
+// ---------- Prueba 1b: el merge de v2 conserva lo ya registrado
+// contra un ejercicio de v1, aunque v2 lo reordene/achique ----------
+async function testV2MergePreservesLoggedData(browser) {
+  const { context, page, errors } = await newPage(browser);
+  await page.goto(indexPath);
+  await page.waitForTimeout(250);
+
+  // Simula una cuenta donde v1 ya corrió y ya hay una serie registrada
+  // en Curl Martillo (b9d4e4) antes de que llegara el PDF v2.
+  await page.evaluate(() => {
+    const s = window.Agenda.state;
+    const raw = s.getRawData();
+    raw.gymBlock9V2Applied = false;
+    const seeds = window.Agenda.gymRoutines.BLOCK_SEEDS;
+    raw.gymBlocks[9].routine = {
+      4: seeds[9].routine[4].filter((e) => ["b9d4e1", "b9d4e2", "b9d4e3", "b9d4e4", "b9d4e5"].includes(e.id)),
+    };
+    raw.gymBlocks[9].weeks = {
+      1: { 4: { dayNote: "", exercises: { b9d4e4: { note: "", sets: [{ weight: 22.5, unit: "perSide", reps: "15", rir: "3" }] } } } },
+    };
+    s.replaceAllData(raw);
+  });
+  await page.waitForTimeout(150);
+
+  const data = await page.evaluate(() => {
+    const s = window.Agenda.state;
+    return { day4: s.getGymRoutineDay(9, 4), log: s.getGymWeekDay(9, 1, 4) };
+  });
+  const martillo = data.day4.find((e) => e.id === "b9d4e4");
+  check(martillo.name === "Curl Martillo" && martillo.target === "2 x 12-15, 22.5 lb/lado", "Prueba 1b: b9d4e4 sigue siendo Curl Martillo, con el target de v2");
+  check(!!data.log.exercises.b9d4e4 && data.log.exercises.b9d4e4.sets[0].weight === 22.5, "Prueba 1b: la serie ya registrada sigue colgada de b9d4e4, intacta");
+  check(data.day4.length === 7, "Prueba 1b: los 2 ejercicios nuevos de v2 se agregaron igual");
+
+  console.log("Prueba 1b — errores de página:", JSON.stringify(errors));
+  check(errors.length === 0, "Prueba 1b: sin errores de JS");
   await context.close();
 }
 
@@ -156,6 +212,7 @@ async function main() {
   const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined });
   try {
     await testBlockSeeded(browser);
+    await testV2MergePreservesLoggedData(browser);
     await testOnScheduleSkipsSaturday(browser);
     await testUI(browser);
   } finally {
