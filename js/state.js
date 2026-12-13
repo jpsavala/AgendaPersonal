@@ -701,6 +701,30 @@ window.Agenda = window.Agenda || {};
     });
   }
 
+  // Entregas del curso de la ENFJ (Reforma en materia de Justicia
+  // Laboral, 9a Generación) para 2027: se seedean como eventos de un
+  // solo día (misma tabla que usan Diaria/Mensual/Año), no como un
+  // sistema nuevo. Falta el Módulo 07 porque no aparecía en el
+  // calendario que mandó el usuario.
+  function migrateAcademicDeadlines2027() {
+    if (data.academicDeadlines2027Seeded) return;
+    data.academicDeadlines2027Seeded = true;
+    if (!data.events) data.events = {};
+    const deadlines = [
+      ["2027-02-23", "Entrega Módulo 01: La constitucionalización del derecho laboral (ENFJ, 23:59)"],
+      ["2027-04-08", "Entrega Módulo 02: Derecho Individual del Trabajo (ENFJ, 23:59)"],
+      ["2027-05-20", "Entrega Módulo 03: Nuevo paradigma del derecho colectivo del trabajo (ENFJ, 23:59)"],
+      ["2027-06-08", "Entrega Módulo 04: Impartición de justicia en sede administrativa (ENFJ, 23:59)"],
+      ["2027-08-10", "Entrega Módulo 05: Impartición de justicia en sede judicial (ENFJ, 23:59)"],
+      ["2027-09-28", "Entrega Módulo 06: Derecho de la Seguridad Social (ENFJ, 23:59)"],
+      ["2027-11-26", "Entrega Módulo 08: Línea terminal (ENFJ, 23:59)"],
+    ];
+    deadlines.forEach(([dateStr, text]) => {
+      if (!data.events[dateStr]) data.events[dateStr] = [];
+      data.events[dateStr].push({ id: uid("e"), text });
+    });
+  }
+
   // Bloque (de data.gymBlocks) al que le corresponde esta fecha, o null
   // si cae antes/después de todos los rangos conocidos (comportamiento
   // manual, igual que "cola agotada" de siempre).
@@ -1581,6 +1605,7 @@ window.Agenda = window.Agenda || {};
     migrateGymBlock5Hidden();
     migrateGymBlock9SemanaRegreso();
     migrateGymBlock9V2();
+    migrateAcademicDeadlines2027();
     migratePrioritiesToWeekTrabajo();
     migrateWeekHabitsToDayHabits();
     migrateWeekendRunDoneToBlocks();
