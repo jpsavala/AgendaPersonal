@@ -63,8 +63,8 @@ async function testAllSeeded(browser) {
   await page.waitForTimeout(250);
 
   const events = await page.evaluate(() => window.Agenda.state.getAllEvents());
-  const in2027 = events.filter((e) => e.date.startsWith("2027"));
-  check(in2027.length === 7, `hay exactamente 7 eventos en 2027 (hubo ${in2027.length})`);
+  const in2027 = events.filter((e) => e.date.startsWith("2027") && e.text.startsWith("Entrega"));
+  check(in2027.length === 7, `hay exactamente 7 entregas en 2027 (hubo ${in2027.length})`);
 
   EXPECTED.forEach(([dateStr, label]) => {
     const match = events.find((e) => e.date === dateStr && e.text.includes(label));
@@ -77,8 +77,8 @@ async function testAllSeeded(browser) {
     window.Agenda.state.replaceAllData(raw);
   });
   const eventsAfterReload = await page.evaluate(() => window.Agenda.state.getAllEvents());
-  const in2027After = eventsAfterReload.filter((e) => e.date.startsWith("2027"));
-  check(in2027After.length === 7, `sigue habiendo 7 tras un segundo runMigrations (no se duplican, hubo ${in2027After.length})`);
+  const in2027After = eventsAfterReload.filter((e) => e.date.startsWith("2027") && e.text.startsWith("Entrega"));
+  check(in2027After.length === 7, `siguen siendo 7 entregas tras un segundo runMigrations (no se duplican, hubo ${in2027After.length})`);
 
   console.log("Prueba 1 — errores de página:", JSON.stringify(errors));
   check(errors.length === 0, "Prueba 1: sin errores de JS");

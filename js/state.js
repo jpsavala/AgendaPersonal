@@ -725,6 +725,32 @@ window.Agenda = window.Agenda || {};
     });
   }
 
+  // Calendario de EVALUACIONES del mismo curso ENFJ (distinto del de
+  // entregas de casos prácticos de migrateAcademicDeadlines2027: mismo
+  // módulo, fecha distinta, así que conviven como eventos separados).
+  // No incluye el "Examen final de aptitud" porque su fecha está "por
+  // notificar" en el calendario que mandó el usuario.
+  function migrateAcademicExams2027() {
+    if (data.academicExams2027Seeded) return;
+    data.academicExams2027Seeded = true;
+    if (!data.events) data.events = {};
+    const exams = [
+      ["2026-12-14", "Examen Módulo 00: Propedéutico (ENFJ, 16:00-19:00)"],
+      ["2027-02-24", "Examen Módulo 01: La constitucionalización del derecho laboral (ENFJ, 16:00-19:00)"],
+      ["2027-04-09", "Examen Módulo 02: Derecho Individual del Trabajo (ENFJ, 16:00-19:00)"],
+      ["2027-05-21", "Examen Módulo 03: Nuevo paradigma del derecho colectivo del trabajo (ENFJ, 16:00-19:00)"],
+      ["2027-06-09", "Examen Módulo 04: Impartición de justicia en sede administrativa (ENFJ, 16:00-19:00)"],
+      ["2027-08-11", "Examen Módulo 05: Impartición de justicia en sede judicial (ENFJ, 16:00-19:00)"],
+      ["2027-09-29", "Examen Módulo 06: Derecho de la Seguridad Social (ENFJ, 16:00-19:00)"],
+      ["2027-10-29", "Examen Módulo 07: Competencias específicas en el nuevo sistema de justicia laboral (ENFJ, 16:00-19:00)"],
+      ["2027-11-29", "Examen Módulo 08: Línea terminal (ENFJ, 16:00-19:00)"],
+    ];
+    exams.forEach(([dateStr, text]) => {
+      if (!data.events[dateStr]) data.events[dateStr] = [];
+      data.events[dateStr].push({ id: uid("e"), text });
+    });
+  }
+
   // Bloque (de data.gymBlocks) al que le corresponde esta fecha, o null
   // si cae antes/después de todos los rangos conocidos (comportamiento
   // manual, igual que "cola agotada" de siempre).
@@ -1606,6 +1632,7 @@ window.Agenda = window.Agenda || {};
     migrateGymBlock9SemanaRegreso();
     migrateGymBlock9V2();
     migrateAcademicDeadlines2027();
+    migrateAcademicExams2027();
     migratePrioritiesToWeekTrabajo();
     migrateWeekHabitsToDayHabits();
     migrateWeekendRunDoneToBlocks();
