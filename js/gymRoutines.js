@@ -335,6 +335,83 @@ window.Agenda = window.Agenda || {};
     ],
   };
 
+  // ---------- Bloque 10 ("Bloque 7 | Volumen" en el PDF — número
+  // interno 10 de la app, distinto del "7" que usa el PDF para su
+  // propia numeración, porque el 7 de la app ya es "Bloque SP 1": el
+  // label se deja tal cual lo tituló el PDF, el número interno no se
+  // le muestra al usuario en ningún lado) ----------
+  // PDF "Bloque 7 | Volumen", 4 semanas desde el 16 dic 2026. A
+  // diferencia de bloques anteriores, este SÍ pide registrar peso/
+  // reps/RIR de pantorrilla (antes era "simple", solo casilla hecho) y
+  // de abdomen/antebrazo — ver BLOCK_10_RULES. Mismo orden de ronda de
+  // siempre (Torso/Empuje/Glúteo-Femoral/Tracción/Cuádriceps).
+  const BLOCK_10_DAY_NAMES = ["Torso", "Empuje", "Glúteo/Femoral", "Tracción", "Cuádriceps"];
+
+  const BLOCK_10_RULES =
+    "Volumen: 4 semanas desde el 16 de diciembre de 2026.\n" +
+    "RIR: ninguna serie a 0. Compuestos a 2-3 RIR. En aislamiento, la última serie puede llegar a 1-2 RIR (en S3, a 1). Si llegas a 0, baja 5 lb en la siguiente sesión.\n" +
+    "Descansos: compuestos 2-3 min, aislamiento 60-90 s. En las superseries (A1/A2, B1/B2): sin pausa entre los dos ejercicios del par y 60-90 s al terminar el par.\n" +
+    "Registro: anota peso, reps y RIR de cada serie, también abdomen, antebrazo y pantorrilla — sin registro no se puede progresar.\n" +
+    "Correr: miércoles, viernes y domingo como siempre; deja unas horas entre gym y carrera, y el trote suave va el día después de pierna.\n" +
+    "Si Navidad o Año Nuevo te quitan un día, no se compensa.";
+
+  const BLOCK_10_PROGRESSION =
+    "Cómo se progresa: S1 pesos de partida (RIR 2-3). S2 mismo peso, empuja las reps hacia el techo del rango. S3: si tocaste el techo en todas las series con 2 RIR, sube 2.5-5 lb (5-10 lb en pierna). S4: descarga, ~70% del peso, 2 series por ejercicio, RIR 4 (abdomen y antebrazo también en 2 series, ligeros).\n" +
+    "Calendario de la Semana 1 según el PDF: miércoles 16 Torso, jueves 17 Empuje, viernes 18 Glúteo/Femoral, sábado 19 Tracción (reposición), lunes 21 Cuádriceps. Igual que con bloques anteriores (ver Semana de Regreso), el sábado de la app solo se habilita si hay atraso real: si entrenas al día, el sábado se salta solo y Tracción/Cuádriceps caen un día más tarde que en el PDF (lunes y martes en vez de sábado y lunes). Después de la Semana 1 seguís la secuencia según lo último que hiciste, sin fijarte en fechas.";
+
+  const BLOCK_10_ROUTINE_RAW = {
+    1: [
+      // Día 1 Torso
+      ex("Press de Pecho (Máquina)", "4 x 8-10, S1 125 lb, S3 130-135 lb"),
+      ex("Jalón al Pecho (Barra larga, agarre cerrado)", "4 x 8-10, S1 125 lb, S3 130 lb"),
+      ex("Press de Hombro (Mancuerna)", "3 x 10-12, S1 37.5 lb/lado, S3 40 lb/lado"),
+      ex("Remo en Polea (V)", "4 x 10-12, S1 110 lb, S3 120 lb"),
+      ex("A1 Tríceps en Polea (Barra)", "3 x 12-15, S1 45 lb, S3 50 lb"),
+      ex("A2 Curl de Bíceps (Banco Inclinado)", "2 x 10-12, S1 17.5 lb/lado, S3 20 lb/lado"),
+      ex("Encogimientos (Mancuerna)", "2 x 12-15, S1 45 lb/lado, S3 50 lb/lado"),
+    ],
+    2: [
+      // Día 2 Empuje
+      ex("Press Inclinado (Mancuerna)", "4 x 10-12, S1 45 lb/lado, S3 50 lb/lado"),
+      ex("Aperturas en Polea", "3 x 12-15, S1 27.5 lb/lado, S3 30 lb/lado"),
+      ex("A1 Elevación Lateral (Mancuerna)", "3 x 15, S1 15 lb/lado, S3 15-17.5 lb/lado"),
+      ex("A2 Crunch en Polea (de rodillas)", "3 x 12-15, S1 40 lb (anota), S3 +5 lb"),
+      ex("Fondos", "3 x 10-15, S1 peso corporal, S3 peso corporal (más reps)"),
+      ex("Tríceps Tras Nuca (Polea)", "3 x 12-15, S1 15 lb/lado, S3 17.5 lb/lado"),
+    ],
+    3: [
+      // Día 3 Glúteo/Femoral
+      ex("Hip Thrust (Máquina)", "4 x 10-12, S1 250 lb, S3 260-270 lb"),
+      ex("Peso Muerto Rumano", "3 x 10, S1 60 lb/lado + barra, S3 65 lb/lado + barra"),
+      ex("Curl Femoral (Máquina)", "3 x 10-12, S1 145 lb, S3 155 lb"),
+      ex("A1 Pantorrilla Sentado", "3 x 12-15, S1 anota el peso, S3 +5 lb"),
+      ex("A2 Elevación de Piernas (silla romana)", "3 x 10-15, S1 peso corporal, S3 peso corporal (más reps)"),
+    ],
+    4: [
+      // Día 4 Tracción
+      ex("Remo con Pecho Apoyado (Mancuernas)", "4 x 10-12, S1 25 lb/lado, S3 30 lb/lado"),
+      ex("Remo Unilateral (Mancuerna, en banco)", "3 x 10-12, S1 40 lb/lado, S3 45 lb/lado"),
+      ex("A1 Face Pull", "3 x 15, S1 30-35 lb, S3 40 lb"),
+      ex("A2 Curl de Muñeca (palmas arriba)", "3 x 15-20, S1 10-15 lb/mano (anota), S3 +2.5 lb"),
+      ex("Curl Predicador (Barra Z)", "2 x 10-12, S1 40 lb, S3 45 lb"),
+      ex("B1 Curl Martillo", "2 x 12-15, S1 20 lb/lado, S3 22.5 lb/lado"),
+      ex("B2 Encogimientos (Mancuerna)", "3 x 12-15, S1 45 lb/lado, S3 50 lb/lado"),
+    ],
+    5: [
+      // Día 5 Cuádriceps
+      ex("Sentadilla Libre", "4 x 8-10, S1 45 lb/lado + barra, S3 50 lb/lado + barra"),
+      ex("Prensa Inclinada", "3 x 10-12, S1 190 lb, S3 200-210 lb"),
+      ex("Sentadilla Búlgara (Mancuerna)", "3 x 10, S1 10 lb/lado, S3 12.5-15 lb/lado"),
+      ex("Extensión de Cuádriceps", "3 x 12-15, S1 125 lb, S3 130-135 lb"),
+      ex("A1 Pantorrilla en Prensa", "3 x 12-15, S1 anota el peso, S3 +5 lb"),
+      ex("A2 Plancha", "3 x 30-45 s, S1 peso corporal, S3 45-60 s"),
+      ex("Extensión de Muñeca (palmas abajo)", "3 x 15-20, S1 8-12 lb/mano (anota), S3 +2.5 lb"),
+      ex("Paseo del Granjero (opcional)", "2 x 30 m, S1 mancuernas pesadas, S3 más peso o más metros"),
+    ],
+  };
+
+  const BLOCK_10_ROUTINE = withIds(BLOCK_10_ROUTINE_RAW, "b10");
+
   const BLOCK_5_ROUTINE = withIds(BLOCK_5_ROUTINE_RAW, "b5");
   const BLOCK_6_ROUTINE = withIds(BLOCK_6_ROUTINE_RAW, "b6");
   const BLOCK_7_ROUTINE = withIds(BLOCK_7_ROUTINE_RAW, "b7");
@@ -661,6 +738,16 @@ window.Agenda = window.Agenda || {};
         routine: BLOCK_9_ROUTINE,
         weeks: {},
         weekCount: 1,
+      },
+      10: {
+        number: 10,
+        label: "Bloque 7 | Volumen",
+        dayNames: BLOCK_10_DAY_NAMES,
+        rules: BLOCK_10_RULES,
+        progression: BLOCK_10_PROGRESSION,
+        routine: BLOCK_10_ROUTINE,
+        weeks: {},
+        weekCount: 4,
       },
     },
   };

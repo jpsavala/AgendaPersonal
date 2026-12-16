@@ -701,6 +701,52 @@ window.Agenda = window.Agenda || {};
     });
   }
 
+  // ---------- Bloque 10 ("Bloque 7 | Volumen" en el PDF, 4 semanas
+  // desde el 16 dic 2026) ----------
+  const GYM_BLOCK_10_START_DATE = "2026-12-16";
+  // Colchón generoso (4 semanas de 5 sesiones corridas de lunes a
+  // viernes terminan ~ el 12 de enero si se entrena siempre al día,
+  // ver simulación hecha antes de esta migración): deja margen extra
+  // para atrasos reales de Navidad/Año Nuevo sin que el bloque quede
+  // "fuera de rango" (editable a mano) antes de terminar su cola.
+  const GYM_BLOCK_10_END_DATE = "2027-01-25";
+  const GYM_BLOCK_10_ROUND = ["Torso", "Empuje", "Glúteo/Femoral", "Tracción", "Cuádriceps"];
+  const GYM_BLOCK_10_SESSIONS = [1, 2, 3, 4].flatMap((week) =>
+    GYM_BLOCK_10_ROUND.map((s) => (week === 4 ? `${s} S${week} (descarga)` : `${s} S${week}`))
+  );
+
+  // Migración única aparte (igual criterio que migrateGymBlock9SemanaRegreso):
+  // crea el Bloque 10 desde BLOCK_SEEDS. Su rango de fechas se solapa
+  // con el colchón del Bloque 9 (ambos incluyen el 16 dic): eso ya lo
+  // resuelve findGymBlockForDate (ver más abajo), pasando al Bloque 10
+  // en cuanto la cola del Bloque 9 esté agotada para esa fecha.
+  function migrateGymBlock10Volumen() {
+    if (data.gymBlock10Seeded) return;
+    data.gymBlock10Seeded = true;
+    if (!data.gymBlocks || !ns.gymRoutines) return;
+    if (data.gymBlocks[10]) return;
+    const seed = ns.gymRoutines.BLOCK_SEEDS[10];
+    if (!seed) return;
+    data.gymBlocks[10] = {
+      number: 10,
+      sessions: GYM_BLOCK_10_SESSIONS,
+      startDate: GYM_BLOCK_10_START_DATE,
+      endDate: GYM_BLOCK_10_END_DATE,
+      pointer: 0,
+      pointerAtSeed: 0,
+      seedAnchor: GYM_BLOCK_10_START_DATE,
+      resolutions: {},
+      unavailable: {},
+      label: seed.label,
+      dayNames: seed.dayNames,
+      rules: seed.rules,
+      progression: seed.progression,
+      routine: JSON.parse(JSON.stringify(seed.routine)),
+      weeks: JSON.parse(JSON.stringify(seed.weeks)),
+      weekCount: seed.weekCount || 4,
+    };
+  }
+
   // Entregas del curso de la ENFJ (Reforma en materia de Justicia
   // Laboral, 9a Generación) para 2027: se seedean como eventos de un
   // solo día (misma tabla que usan Diaria/Mensual/Año), no como un
@@ -754,10 +800,25 @@ window.Agenda = window.Agenda || {};
   // Bloque (de data.gymBlocks) al que le corresponde esta fecha, o null
   // si cae antes/después de todos los rangos conocidos (comportamiento
   // manual, igual que "cola agotada" de siempre).
+  //
+  // Puede haber más de un bloque cuyo rango incluya la misma fecha: el
+  // colchón de días que se le da al endDate de un bloque (para
+  // absorber el comodín del sábado o algún atraso, ver
+  // GYM_BLOCK_9_END_DATE) puede solaparse con el startDate del bloque
+  // siguiente si ese arranca justo ahí. En ese caso no alcanza con
+  // "el de número más bajo": si ya agotó su cola para esta fecha
+  // (cola_agotada === null), se prueba con el siguiente bloque que
+  // también cubra la fecha, para no tapar un bloque nuevo y vigente
+  // con uno viejo que ya terminó.
   function findGymBlockForDate(dateStr) {
     if (!data.gymBlocks) return null;
-    const blocks = Object.values(data.gymBlocks).sort((a, b) => a.number - b.number);
-    return blocks.find((b) => dateStr >= b.startDate && dateStr <= b.endDate) || null;
+    const blocks = Object.values(data.gymBlocks)
+      .sort((a, b) => a.number - b.number)
+      .filter((b) => dateStr >= b.startDate && dateStr <= b.endDate);
+    if (blocks.length <= 1) return blocks[0] || null;
+    const todayStr = toISO(new Date());
+    const withSession = blocks.find((b) => ns.scheduleQueue.resolve(b, b.sessions, dateStr, todayStr, makeIsValidGymDayForBlock(b)));
+    return withSession || blocks[0];
   }
 
   // Cuenta cuántos días hábiles (lunes a viernes) hay entre dos fechas,
@@ -1631,6 +1692,7 @@ window.Agenda = window.Agenda || {};
     migrateGymBlock5Hidden();
     migrateGymBlock9SemanaRegreso();
     migrateGymBlock9V2();
+    migrateGymBlock10Volumen();
     migrateAcademicDeadlines2027();
     migrateAcademicExams2027();
     migratePrioritiesToWeekTrabajo();
